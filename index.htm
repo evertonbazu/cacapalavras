@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caça-Palavras Estelar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f0c29;
+            background: -webkit-linear-gradient(to right, #24243e, #302b63, #0f0c29);
+            background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
+            overflow-x: hidden;
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10+ */
+            user-select: none; /* Standard syntax */
+        }
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite ease-in-out;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.5; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        #word-search-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 4px;
+            cursor: pointer;
+        }
+        .grid-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 600;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+        .grid-cell.selecting {
+            background-color: #a78bfa; /* violet-400 */
+            color: #1e1b4b;
+        }
+        .grid-cell.found {
+            background-color: #fde047; /* yellow-300 */
+            color: #1e1b4b;
+        }
+        #word-list li.found {
+            text-decoration: line-through;
+            opacity: 0.6;
+            color: #a5b4fc;
+        }
+        .game-button {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .game-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        @media (max-width: 640px) {
+            .grid-cell {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Fundo de Estrelas -->
+    <div id="star-background" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></div>
+
+    <div class="container mx-auto p-4 relative z-10 min-h-screen flex flex-col items-center justify-center">
+        
+        <!-- Tela de Início -->
+        <div id="start-screen" class="text-center">
+            <div class="flex justify-center mb-4">
+                <svg width="100" height="100" viewBox="0 0 200 200" class="bg-indigo-900/50 rounded-full p-2 border-2 border-purple-400">
+                    <circle cx="100" cy="100" r="95" fill="#e0e7ff"/>
+                    <path d="M 50,180 Q 100,140 150,180 Q 100,220 50,180" fill="#a78bfa"/>
+                    <path d="M 30,90 C 40,20 160,20 170,90 Q 100,70 30,90" fill="#003973"/>
+                    <circle cx="75" cy="105" r="10" fill="#4c1d95"/><circle cx="125" cy="105" r="10" fill="#4c1d95"/>
+                    <circle cx="77" cy="103" r="3" fill="white"/><circle cx="127" cy="103" r="3" fill="white"/>
+                    <path d="M 90,130 Q 100,140 110,130" stroke="#c084fc" stroke-width="3" fill="none" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1 class="text-3xl md:text-5xl font-bold text-yellow-300">Caça-Palavras Estelar</h1>
+            <p class="max-w-2xl mx-auto my-4">Qual o nome do(a) Guardião(ã) das Estrelas que vai me ajudar hoje?</p>
+            <input type="text" id="player-name-input" placeholder="Digite seu nome aqui" class="text-center text-lg p-2 rounded-md bg-white/20 border-2 border-purple-400 focus:border-yellow-300 focus:outline-none mb-4">
+            <br>
+            <button id="start-game-button" class="game-button bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-xl">
+                Começar a Caçada!
+            </button>
+        </div>
+
+        <!-- Tela do Jogo -->
+        <div id="game-screen" class="hidden w-full">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl md:text-5xl font-bold text-yellow-300">Caça-Palavras Estelar</h1>
+                 <div class="flex justify-center gap-8 text-xl mt-4">
+                    <div>Tempo: <span id="timer" class="font-bold">00:00</span></div>
+                </div>
+            </div>
+            <div class="flex flex-col md:flex-row gap-8 w-full max-w-4xl mx-auto">
+                <div class="w-full md:w-2/3 bg-black/20 p-4 rounded-lg border-2 border-purple-400">
+                    <div id="word-search-grid"></div>
+                </div>
+                <div class="w-full md:w-1/3">
+                    <h2 class="text-2xl font-bold text-yellow-300 mb-4">Palavras a Encontrar:</h2>
+                    <ul id="word-list" class="text-lg space-y-2"></ul>
+                    <button id="restart-button" class="game-button w-full mt-8 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-xl">
+                        Recomeçar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Vitória -->
+        <div id="victory-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
+            <div class="bg-indigo-900 border-2 border-yellow-400 rounded-lg p-8 max-w-md w-full text-center">
+                <h2 class="text-3xl font-bold text-yellow-300 mb-4">Detetive Cósmico!</h2>
+                <p class="text-lg mb-2">Parabéns, <span id="victory-player-name" class="font-bold"></span>!</p>
+                <div class="text-xl my-4 space-y-2">
+                    <p>Pontuação: <span id="final-score" class="font-bold"></span></p>
+                    <p>Tempo Final: <span id="final-time" class="font-bold"></span></p>
+                </div>
+                <p id="incentive-message" class="text-lg mb-6 italic text-indigo-200"></p>
+                <p id="save-status" class="text-sm text-gray-400 h-4"></p>
+                <button id="play-again-button" class="game-button bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-xl mt-4">
+                    Jogar Novamente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // URL do seu script do Google Apps.
+            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxz_ykkY6JR8ljZhh3_CgepzMVsOjHWKAQM_B1mdCZJrgIm2k6LvgvV5K8FKHvz2Lrb/exec';
+
+            const startScreen = document.getElementById('start-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const playerNameInput = document.getElementById('player-name-input');
+            const startGameButton = document.getElementById('start-game-button');
+            
+            const gridElement = document.getElementById('word-search-grid');
+            const wordListElement = document.getElementById('word-list');
+            const restartButton = document.getElementById('restart-button');
+            const timerElement = document.getElementById('timer');
+
+            const victoryModal = document.getElementById('victory-modal');
+            const playAgainButton = document.getElementById('play-again-button');
+            const victoryPlayerName = document.getElementById('victory-player-name');
+            const finalScoreElement = document.getElementById('final-score');
+            const finalTimeElement = document.getElementById('final-time');
+            const incentiveMessageElement = document.getElementById('incentive-message');
+            const saveStatusElement = document.getElementById('save-status');
+
+            const gridSize = 12;
+            const wordsToFind = ['ÓRION', 'CRUZEIRO', 'ESTRELA', 'GALÁXIA', 'LUA', 'SOL', 'URSA', 'ANTARÉS', 'COMETA', 'PLANETA'];
+            let grid = [];
+            let foundWords = [];
+            let playerName = '';
+
+            let isSelecting = false;
+            let selection = [];
+            
+            let startTime;
+            let timerInterval;
+
+            function startGame() {
+                playerName = playerNameInput.value || 'Guardião(ã)';
+                startScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                setupGame();
+            }
+
+            function setupGame() {
+                foundWords = [];
+                grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(''));
+                placeWords();
+                fillGrid();
+                renderGrid();
+                renderWordList();
+                victoryModal.classList.add('hidden');
+                startTimer();
+            }
+            
+            function startTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                startTime = Date.now();
+                timerInterval = setInterval(() => {
+                    const elapsedTime = Date.now() - startTime;
+                    timerElement.textContent = formatTime(elapsedTime);
+                }, 1000);
+            }
+
+            function formatTime(ms) {
+                const totalSeconds = Math.floor(ms / 1000);
+                const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+                const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+                return `${minutes}:${seconds}`;
+            }
+
+            function placeWords() {
+                const directions = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1], [-1, 1]];
+                wordsToFind.forEach(word => {
+                    let placed = false;
+                    while (!placed) {
+                        const dir = directions[Math.floor(Math.random() * directions.length)];
+                        const row = Math.floor(Math.random() * gridSize);
+                        const col = Math.floor(Math.random() * gridSize);
+                        
+                        if (canPlaceWord(word, row, col, dir)) {
+                            for (let i = 0; i < word.length; i++) {
+                                grid[row + i * dir[0]][col + i * dir[1]] = word[i];
+                            }
+                            placed = true;
+                        }
+                    }
+                });
+            }
+
+            function canPlaceWord(word, row, col, dir) {
+                if (row + (word.length - 1) * dir[0] >= gridSize || col + (word.length - 1) * dir[1] >= gridSize || row + (word.length - 1) * dir[0] < 0 || col + (word.length - 1) * dir[1] < 0) {
+                    return false;
+                }
+                for (let i = 0; i < word.length; i++) {
+                    const cell = grid[row + i * dir[0]][col + i * dir[1]];
+                    if (cell !== '' && cell !== word[i]) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function fillGrid() {
+                const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                for (let r = 0; r < gridSize; r++) {
+                    for (let c = 0; c < gridSize; c++) {
+                        if (grid[r][c] === '') {
+                            grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+                        }
+                    }
+                }
+            }
+
+            function renderGrid() {
+                gridElement.innerHTML = '';
+                for (let r = 0; r < gridSize; r++) {
+                    for (let c = 0; c < gridSize; c++) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('grid-cell');
+                        cell.textContent = grid[r][c];
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        gridElement.appendChild(cell);
+                    }
+                }
+            }
+            
+            function renderWordList() {
+                wordListElement.innerHTML = '';
+                wordsToFind.forEach(word => {
+                    const li = document.createElement('li');
+                    li.textContent = word;
+                    li.id = `word-${word}`;
+                    if(foundWords.includes(word)) {
+                        li.classList.add('found');
+                    }
+                    wordListElement.appendChild(li);
+                });
+            }
+
+            function handleMouseDown(e) {
+                if (e.target.classList.contains('grid-cell')) {
+                    isSelecting = true;
+                    selection = [e.target];
+                    e.target.classList.add('selecting');
+                }
+            }
+
+            function handleMouseOver(e) {
+                if (isSelecting && e.target.classList.contains('grid-cell')) {
+                    const startCell = selection[0];
+                    const endCell = e.target;
+                    
+                    document.querySelectorAll('.grid-cell.selecting').forEach(cell => cell.classList.remove('selecting'));
+                    
+                    selection = getCellsBetween(startCell, endCell);
+                    selection.forEach(cell => cell.classList.add('selecting'));
+                }
+            }
+
+            async function handleMouseUp() {
+                if (!isSelecting) return;
+                isSelecting = false;
+                
+                const selectedWord = selection.map(cell => cell.textContent).join('');
+                const reversedWord = selectedWord.split('').reverse().join('');
+                
+                if (wordsToFind.includes(selectedWord) && !foundWords.includes(selectedWord)) {
+                    foundWords.push(selectedWord);
+                    markWordAsFound(selection, selectedWord);
+                } else if (wordsToFind.includes(reversedWord) && !foundWords.includes(reversedWord)) {
+                    foundWords.push(reversedWord);
+                    markWordAsFound(selection, reversedWord);
+                } else {
+                     selection.forEach(cell => cell.classList.remove('selecting'));
+                }
+                
+                if(foundWords.length === wordsToFind.length) {
+                    clearInterval(timerInterval);
+                    const finalTime = timerElement.textContent;
+                    const finalScore = `${foundWords.length} de ${wordsToFind.length}`;
+                    
+                    victoryPlayerName.textContent = playerName;
+                    finalScoreElement.textContent = finalScore;
+                    finalTimeElement.textContent = finalTime;
+                    incentiveMessageElement.textContent = "Sua mente é tão brilhante quanto uma supernova! Continue explorando o universo.";
+                    
+                    victoryModal.classList.remove('hidden');
+                    await saveResultToSheet(playerName, finalScore, finalTime);
+                }
+            }
+            
+            function markWordAsFound(cells, word) {
+                cells.forEach(cell => {
+                    cell.classList.remove('selecting');
+                    cell.classList.add('found');
+                });
+                document.getElementById(`word-${word}`).classList.add('found');
+            }
+
+            function getCellsBetween(start, end) {
+                const cells = [];
+                const startRow = parseInt(start.dataset.row);
+                const startCol = parseInt(start.dataset.col);
+                const endRow = parseInt(end.dataset.row);
+                const endCol = parseInt(end.dataset.col);
+                
+                const rowDiff = endRow - startRow;
+                const colDiff = endCol - startCol;
+
+                if (rowDiff !== 0 && colDiff !== 0 && Math.abs(rowDiff) !== Math.abs(colDiff)) {
+                    return [start]; // Not a straight or diagonal line
+                }
+
+                const steps = Math.max(Math.abs(rowDiff), Math.abs(colDiff));
+                const rowStep = rowDiff === 0 ? 0 : rowDiff / steps;
+                const colStep = colDiff === 0 ? 0 : colDiff / steps;
+
+                for (let i = 0; i <= steps; i++) {
+                    const r = startRow + i * rowStep;
+                    const c = startCol + i * colStep;
+                    const cell = document.querySelector(`.grid-cell[data-row='${r}'][data-col='${c}']`);
+                    if (cell) cells.push(cell);
+                }
+                return cells;
+            }
+            
+            async function saveResultToSheet(name, score, time) {
+                if (SCRIPT_URL === 'COLE_A_URL_DO_SEU_SCRIPT_AQUI') {
+                    saveStatusElement.textContent = "Configuração de planilha pendente.";
+                    return;
+                }
+                saveStatusElement.textContent = "Salvando resultado...";
+                try {
+                    const response = await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        // O modo 'no-cors' é frequentemente necessário para scripts do Google
+                        // quando não se está lidando com respostas complexas.
+                        // Para este caso, vamos remover para ver se o erro é de CORS.
+                        // mode: 'no-cors', 
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8', // Alterado para text/plain
+                        },
+                        body: JSON.stringify({ name, score, time }),
+                    });
+                    // Como a resposta de um script simples do Google pode não ser um JSON válido
+                    // em todos os casos, e o modo no-cors não permite ler a resposta,
+                    // vamos apenas assumir que foi um sucesso se não houver erro de rede.
+                    saveStatusElement.textContent = "Resultado salvo com sucesso!";
+                } catch (error) {
+                    console.error("Erro ao salvar na planilha:", error);
+                    saveStatusElement.textContent = "Erro ao salvar resultado.";
+                }
+            }
+
+            function createStars() {
+                const container = document.getElementById('star-background');
+                const starCount = 150;
+                for (let i = 0; i < starCount; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    const size = Math.random() * 3;
+                    star.style.width = `${size}px`;
+                    star.style.height = `${size}px`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.animationDelay = `${Math.random() * 2}s`;
+                    container.appendChild(star);
+                }
+            }
+
+            startGameButton.addEventListener('click', startGame);
+            gridElement.addEventListener('mousedown', handleMouseDown);
+            gridElement.addEventListener('mouseover', handleMouseOver);
+            document.addEventListener('mouseup', handleMouseUp);
+            
+            restartButton.addEventListener('click', setupGame);
+            playAgainButton.addEventListener('click', () => {
+                victoryModal.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+                gameScreen.classList.add('hidden');
+            });
+
+            createStars();
+        });
+    </script>
+</body>
+</html>
