@@ -41,7 +41,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.25rem;
+            font-size: 1.1rem; /* Ajustado para melhor encaixe */
             font-weight: 600;
             background-color: rgba(255, 255, 255, 0.1);
             border-radius: 4px;
@@ -68,9 +68,22 @@
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
         }
-        @media (max-width: 640px) {
+        /* Otimizações para mobile */
+        @media (max-width: 768px) {
             .grid-cell {
-                font-size: 1rem;
+                font-size: 0.8rem; /* Letras menores na grade */
+            }
+            #word-search-grid {
+                gap: 2px; /* Espaçamento menor */
+            }
+            h1 {
+                font-size: 2rem; /* Título principal menor */
+            }
+            h2 {
+                font-size: 1.25rem; /* Título da lista menor */
+            }
+            #word-list {
+                font-size: 1rem; /* Lista de palavras menor */
             }
         }
     </style>
@@ -110,9 +123,12 @@
                  <div class="flex justify-center gap-8 text-xl mt-4">
                     <div>Tempo: <span id="timer" class="font-bold">00:00</span></div>
                 </div>
+                <p class="max-w-3xl mx-auto mt-4 text-indigo-200 text-center text-sm md:text-base">
+                    O capítulo 9 apresenta como, desde tempos antigos, as pessoas observam o céu para se orientar e encontrar <strong class="text-yellow-300 font-semibold">caminhos</strong>. Mostra que <strong class="text-yellow-300 font-semibold">estrelas</strong>, <strong class="text-yellow-300 font-semibold">constelações</strong>, a <strong class="text-yellow-300 font-semibold">Lua</strong> e o <strong class="text-yellow-300 font-semibold">Sol</strong> serviram como guias para <strong class="text-yellow-300 font-semibold">viajantes</strong>, <strong class="text-yellow-300 font-semibold">navegadores</strong> e povos de diferentes culturas. Explica, de forma simples, que o movimento aparente dos <strong class="text-yellow-300 font-semibold">astros</strong> ajuda a identificar direções (como o nascer do Sol no leste) e a marcar o <strong class="text-yellow-300 font-semibold">tempo</strong>. Também destaca a importância da curiosidade e da observação do céu noturno para aprender sobre o <strong class="text-yellow-300 font-semibold">espaço</strong> e compreender melhor nosso lugar no mundo.
+                </p>
             </div>
             <div class="flex flex-col md:flex-row gap-8 w-full max-w-4xl mx-auto">
-                <div class="w-full md:w-2/3 bg-black/20 p-4 rounded-lg border-2 border-purple-400">
+                <div class="w-full md:w-2/3 bg-black/20 p-2 md:p-4 rounded-lg border-2 border-purple-400">
                     <div id="word-search-grid"></div>
                 </div>
                 <div class="w-full md:w-1/3">
@@ -127,7 +143,7 @@
 
         <!-- Modal de Vitória -->
         <div id="victory-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
-            <div class="bg-indigo-900 border-2 border-yellow-400 rounded-lg p-8 max-w-md w-full text-center">
+            <div class="bg-indigo-900 border-2 border-yellow-400 rounded-lg p-6 md:p-8 max-w-md w-full text-center">
                 <h2 class="text-3xl font-bold text-yellow-300 mb-4">Detetive Cósmico!</h2>
                 <p class="text-lg mb-2">Parabéns, <span id="victory-player-name" class="font-bold"></span>!</p>
                 <div class="text-xl my-4 space-y-2">
@@ -145,7 +161,6 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // URL do seu script do Google Apps.
             const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxz_ykkY6JR8ljZhh3_CgepzMVsOjHWKAQM_B1mdCZJrgIm2k6LvgvV5K8FKHvz2Lrb/exec';
 
             const startScreen = document.getElementById('start-screen');
@@ -167,7 +182,7 @@
             const saveStatusElement = document.getElementById('save-status');
 
             const gridSize = 12;
-            const wordsToFind = ['ÓRION', 'CRUZEIRO', 'ESTRELA', 'GALÁXIA', 'LUA', 'SOL', 'URSA', 'ANTARÉS', 'COMETA', 'PLANETA'];
+            const wordsToFind = ['CAMINHOS', 'ESTRELAS', 'CONSTELAÇÕES', 'LUA', 'SOL', 'VIAJANTES', 'NAVEGADORES', 'ASTROS', 'TEMPO', 'ESPAÇO'];
             let grid = [];
             let foundWords = [];
             let playerName = '';
@@ -245,7 +260,7 @@
             }
 
             function fillGrid() {
-                const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÃÇÕ';
                 for (let r = 0; r < gridSize; r++) {
                     for (let c = 0; c < gridSize; c++) {
                         if (grid[r][c] === '') {
@@ -282,27 +297,29 @@
                 });
             }
 
-            function handleMouseDown(e) {
-                if (e.target.classList.contains('grid-cell')) {
+            function startSelection(target) {
+                if (target.classList.contains('grid-cell')) {
                     isSelecting = true;
-                    selection = [e.target];
-                    e.target.classList.add('selecting');
+                    selection = [target];
+                    target.classList.add('selecting');
                 }
             }
 
-            function handleMouseOver(e) {
-                if (isSelecting && e.target.classList.contains('grid-cell')) {
+            function moveSelection(target) {
+                 if (isSelecting && target && target.classList.contains('grid-cell')) {
                     const startCell = selection[0];
-                    const endCell = e.target;
+                    const endCell = target;
                     
-                    document.querySelectorAll('.grid-cell.selecting').forEach(cell => cell.classList.remove('selecting'));
-                    
-                    selection = getCellsBetween(startCell, endCell);
-                    selection.forEach(cell => cell.classList.add('selecting'));
+                    const lastCellInSelection = selection[selection.length - 1];
+                    if (endCell !== lastCellInSelection) {
+                        document.querySelectorAll('.grid-cell.selecting').forEach(cell => cell.classList.remove('selecting'));
+                        selection = getCellsBetween(startCell, endCell);
+                        selection.forEach(cell => cell.classList.add('selecting'));
+                    }
                 }
             }
 
-            async function handleMouseUp() {
+            async function endSelection() {
                 if (!isSelecting) return;
                 isSelecting = false;
                 
@@ -378,19 +395,13 @@
                 try {
                     const response = await fetch(SCRIPT_URL, {
                         method: 'POST',
-                        // O modo 'no-cors' é frequentemente necessário para scripts do Google
-                        // quando não se está lidando com respostas complexas.
-                        // Para este caso, vamos remover para ver se o erro é de CORS.
-                        // mode: 'no-cors', 
-                        headers: {
-                            'Content-Type': 'text/plain;charset=utf-8', // Alterado para text/plain
-                        },
                         body: JSON.stringify({ name, score, time }),
                     });
-                    // Como a resposta de um script simples do Google pode não ser um JSON válido
-                    // em todos os casos, e o modo no-cors não permite ler a resposta,
-                    // vamos apenas assumir que foi um sucesso se não houver erro de rede.
-                    saveStatusElement.textContent = "Resultado salvo com sucesso!";
+                     if (response.ok) {
+                        saveStatusElement.textContent = "Resultado salvo com sucesso!";
+                    } else {
+                        throw new Error("Falha ao salvar na planilha.");
+                    }
                 } catch (error) {
                     console.error("Erro ao salvar na planilha:", error);
                     saveStatusElement.textContent = "Erro ao salvar resultado.";
@@ -413,11 +424,25 @@
                 }
             }
 
-            startGameButton.addEventListener('click', startGame);
-            gridElement.addEventListener('mousedown', handleMouseDown);
-            gridElement.addEventListener('mouseover', handleMouseOver);
-            document.addEventListener('mouseup', handleMouseUp);
+            // Event Listeners para Mouse
+            gridElement.addEventListener('mousedown', (e) => startSelection(e.target));
+            gridElement.addEventListener('mouseover', (e) => moveSelection(e.target));
+            document.addEventListener('mouseup', endSelection);
+
+            // Event Listeners para Toque (Mobile)
+            gridElement.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startSelection(e.touches[0].target);
+            });
+            gridElement.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                moveSelection(element);
+            });
+            gridElement.addEventListener('touchend', endSelection);
             
+            startGameButton.addEventListener('click', startGame);
             restartButton.addEventListener('click', setupGame);
             playAgainButton.addEventListener('click', () => {
                 victoryModal.classList.add('hidden');
