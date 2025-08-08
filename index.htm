@@ -109,8 +109,14 @@
             </div>
             <h1 class="text-3xl md:text-5xl font-bold text-yellow-300">Caça-Palavras Estelar</h1>
             <p class="max-w-2xl mx-auto my-4">Qual o nome do(a) Guardião(ã) das Estrelas que vai me ajudar hoje?</p>
-            <input type="text" id="player-name-input" placeholder="Digite seu nome aqui" class="text-center text-lg p-2 rounded-md bg-white/20 border-2 border-purple-400 focus:border-yellow-300 focus:outline-none mb-4">
-            <br>
+            <input type="text" id="player-name-input" placeholder="Digite seu nome aqui" class="text-center text-lg p-2 rounded-md bg-white/20 border-2 border-purple-400 focus:border-yellow-300 focus:outline-none mb-4 w-full max-w-xs">
+            <div class="my-4">
+                <label for="class-select" class="block mb-2">Qual sua turma?</label>
+                <select id="class-select" class="text-center text-lg p-2 rounded-md bg-white/20 border-2 border-purple-400 focus:border-yellow-300 focus:outline-none w-full max-w-xs text-black">
+                    <option value="5º Ano A">5º Ano A</option>
+                    <option value="5º Ano B">5º Ano B</option>
+                </select>
+            </div>
             <button id="start-game-button" class="game-button bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-xl">
                 Começar a Caçada!
             </button>
@@ -161,11 +167,12 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxz_ykkY6JR8ljZhh3_CgepzMVsOjHWKAQM_B1mdCZJrgIm2k6LvgvV5K8FKHvz2Lrb/exec';
+            const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby1JfcRnyXO5aXNAkrTvdG75L_XNOLEmYATPRAch0M2v_mOOvokz5rrlptJT_ea-sYx1Q/exec';
 
             const startScreen = document.getElementById('start-screen');
             const gameScreen = document.getElementById('game-screen');
             const playerNameInput = document.getElementById('player-name-input');
+            const classSelect = document.getElementById('class-select');
             const startGameButton = document.getElementById('start-game-button');
             
             const gridElement = document.getElementById('word-search-grid');
@@ -186,6 +193,7 @@
             let grid = [];
             let foundWords = [];
             let playerName = '';
+            let playerClass = '';
 
             let isSelecting = false;
             let selection = [];
@@ -195,6 +203,7 @@
 
             function startGame() {
                 playerName = playerNameInput.value || 'Guardião(ã)';
+                playerClass = classSelect.value;
                 startScreen.classList.add('hidden');
                 gameScreen.classList.remove('hidden');
                 setupGame();
@@ -347,7 +356,7 @@
                     incentiveMessageElement.textContent = "Sua mente é tão brilhante quanto uma supernova! Continue explorando o universo.";
                     
                     victoryModal.classList.remove('hidden');
-                    await saveResultToSheet(playerName, finalScore, finalTime);
+                    await saveResultToSheet(playerName, playerClass, finalScore, finalTime);
                 }
             }
             
@@ -386,21 +395,18 @@
                 return cells;
             }
             
-            async function saveResultToSheet(name, score, time) {
-                if (SCRIPT_URL === 'COLE_A_URL_DO_SEU_SCRIPT_AQUI') {
-                    saveStatusElement.textContent = "Configuração de planilha pendente.";
-                    return;
-                }
+            async function saveResultToSheet(name, studentClass, score, time) {
                 saveStatusElement.textContent = "Salvando resultado...";
                 try {
                     const response = await fetch(SCRIPT_URL, {
                         method: 'POST',
-                        body: JSON.stringify({ name, score, time }),
+                        body: JSON.stringify({ name, studentClass, score, time }),
                     });
+
                      if (response.ok) {
                         saveStatusElement.textContent = "Resultado salvo com sucesso!";
                     } else {
-                        throw new Error("Falha ao salvar na planilha.");
+                        throw new Error(`Falha ao salvar: ${response.statusText}`);
                     }
                 } catch (error) {
                     console.error("Erro ao salvar na planilha:", error);
